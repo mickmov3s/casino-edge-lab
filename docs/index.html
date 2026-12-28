@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casino Edge Lab — house-edge scanner, paper only</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--tx:#e6edf3;--mut:#8b949e;--grn:#3fb950;--red:#f85149;--yel:#d29922}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding:14px;max-width:760px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+h1{font-size:22px}h2{font-size:16px;margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+input,select{width:100%;padding:10px;margin:4px 0 10px;background:#0d1117;color:var(--tx);border:1px solid var(--line);border-radius:8px;font-size:16px}
+label{font-size:13px;color:var(--mut)}.red{color:var(--red)}.grn{color:var(--grn)}.yel{color:var(--yel)}
+.big{font-size:20px;font-weight:700}details{margin:8px 0}summary{cursor:pointer}
+</style></head><body>
+<h1>🎰 Casino Edge Lab</h1>
+<div class="mut">Scans casino games by the only number that matters: house edge. Paper/research only — never auto-bets, no Stake login. Times Mountain.</div>
+<div class="card"><b class="yel">Plain truth:</b> roulette, slots, Dice, Mines, Crash, Plinko — every bet, pattern, hot/cold number and “minimal change” has the <b>same negative expected value</b>. Changing bet size or timing changes variance (how swingy), never the edge. The slightest real advantage is picking the lowest-edge game, betting less total, and stopping. Educated guesses only exist where skill/research moves the price: sports, poker vs people, blackjack basic strategy.</div>
+
+<div class="card"><h2>Game scanner — ranked by house edge</h2><div id="games"></div>
+<div class="mut">Expected loss = edge × total amount wagered (handle). $100 of bets at 2.7% roulette = $2.70 expected loss, however you split it.</div></div>
+
+<div class="card"><h2>Any bet checker</h2>
+<label>Your true win % (honest)</label><input id="winp" inputmode="decimal" value="48.65">
+<label>Payout profit per $1 (even money = 1, 35:1 = 35)</label><input id="pay" inputmode="decimal" value="1">
+<label>Bet $</label><input id="bet" inputmode="decimal" value="5">
+<div id="betout" class="big"></div><div class="mut" id="betnote"></div></div>
+
+<div class="card"><h2>Roulette scanner</h2>
+<label>Wheel</label><select id="wheel"><option value="37">Single zero (37) — Stake/European</option><option value="38">Double zero (38) — American</option></select>
+<label>Numbers covered (1 = straight, 18 = red)</label><input id="cover" inputmode="numeric" value="18">
+<div id="rout" class="big"></div>
+<div class="mut">Wheel-bias tracker: paste spin results (numbers separated by spaces/commas). Physical wheels can bias; online RNG (Stake) cannot — results are cryptographic, past spins carry zero information.</div>
+<label>Spin results</label><input id="spins" placeholder="0 14 7 7 32 …">
+<div id="bias"></div></div>
+
+<div class="card"><h2>Martingale / doubling simulator</h2>
+<label>Win % per bet</label><input id="mp" inputmode="decimal" value="48.65">
+<label>Base bet $</label><input id="mbase" inputmode="decimal" value="5">
+<label>Max doubles before you must stop</label><input id="msteps" inputmode="numeric" value="6">
+<div id="mout"></div>
+<div class="mut">Doubling wins small often, then one streak takes it all back plus more. EV stays negative — same edge, bigger swings.</div></div>
+
+<div class="card"><h2>Session guardrails</h2>
+<div>Entertainment budget only. Pick lowest edge, set loss limit before starting, never chase, never deposit to recover. If a “system” claims to beat roulette/slots, it is selling variance as edge.</div>
+<label>Session budget $</label><input id="budget" inputmode="decimal" value="20">
+<label>Game edge %</label><input id="edge" inputmode="decimal" value="2.7">
+<div id="sess"></div></div>
+
+<div class="card"><h2>Equations (plain English)</h2>
+<details><summary>House edge</summary><p>EV per $1 = win% × payout − lose%. Roulette red: 18/37 × $1 − 19/37 = −2.7¢ per $1. Every roulette bet works out to the same −2.7% (single zero) because payouts are set as if there were 36 pockets, but there are 37.</p></details>
+<details><summary>Why patterns don't work</summary><p>Each spin is independent. After 10 reds, black is still 18/37. Hot numbers are just past randomness. Minimal changes — bet size, timing, covering more numbers — change how often you win and how much, never the average.</p></details>
+<details><summary>Wheel bias math</summary><p>A pocket hitting 4% instead of fair 2.7% needs roughly 1,200+ recorded spins to even detect, and online RNG wheels have no physical bias to find. Chi-square below compares your counts vs uniform; big samples only.</p></details>
+<details><summary>Where advantage is real</summary><p>Sports prices can be wrong (Parlay Lab). Poker is vs other people. Blackjack basic strategy cuts edge to ~0.5%; counting is dead online (reshuffle every hand / continuous shuffler). Promos/bonuses can flip EV only if wagering requirements math out — check before depositing.</p></details>
+</div>
+<div class="mut">Research only, not financial advice. If gambling stops being fun, call/text 1-800-GAMBLER.</div>
+<script src="math.js"></script><script>
+var M=window.CasinoMath,$=function(id){return document.getElementById(id)};
+function pct(x){return (x*100).toFixed(2)+'%'}function money(x){return '$'+x.toFixed(2)}
+$('games').innerHTML='<table><tr><th>Game</th><th>House edge</th><th>Expected loss / $100 bet</th></tr>'+
+ M.rankGames().map(function(g){return '<tr><td>'+g.game+'<br><span class="mut">'+g.note+'</span></td><td>'+pct(g.edge)+'</td><td>'+money(g.edge*100)+'</td></tr>'}).join('')+'</table>';
+function bet(){var p=parseFloat($('winp').value)/100,pay=parseFloat($('pay').value),b=parseFloat($('bet').value)||0;
+ var ev=M.evPerDollar(p,pay),be=M.breakEvenP(pay);
+ $('betout').innerHTML=ev===null?'—':'EV '+money(ev*b)+' per bet · edge '+pct(-ev);
+ $('betout').className='big '+(ev>0?'grn':'red');
+ $('betnote').textContent='Break-even win % needed: '+(be?pct(be):'—')+'. Kelly stake fraction: '+pct(M.kelly(p,pay))+(ev<=0?' — negative EV, correct stake is $0.':'');}
+function rou(){var k=parseInt($('cover').value)||18,w=parseInt($('wheel').value),r=M.rouletteBet(k,w);
+ $('rout').innerHTML='Win '+pct(r.winP)+' · pays '+r.payout.toFixed(2)+':1 · edge '+pct(r.edge);
+ var raw=$('spins').value.trim();
+ if(raw){var nums=raw.split(/[\s,]+/).map(Number).filter(function(n){return isFinite(n)&&n>=0&&n<w});
+  var counts=new Array(w).fill(0);nums.forEach(function(n){counts[n]++});
+  var chi=M.chiSquare(counts),hot=counts.indexOf(Math.max.apply(null,counts));
+  $('bias').innerHTML='<div class="mut">'+chi.n+' spins · hottest pocket '+hot+' ('+counts[hot]+' hits, expected '+chi.expected.toFixed(1)+') · chi-square '+chi.chi.toFixed(1)+' on '+chi.df+' df. '+
+   (chi.n<1000?'Far too few spins to detect bias — need ~'+M.spinsToDetect(0.04).toLocaleString()+'+ for a 4% pocket.':'Compare chi-square vs ~'+(chi.df+2*Math.sqrt(2*chi.df)).toFixed(0)+' threshold; online RNG still means no exploitable bias.')+'</div>';}
+ else $('bias').innerHTML='';}
+function mart(){var p=parseFloat($('mp').value)/100,b=parseFloat($('mbase').value)||5,s=parseInt($('msteps').value)||6;
+ var r=M.martingale(p,b,s);
+ $('mout').innerHTML='<div>Win the cycle: '+pct(1-r.ruinP)+' for +'+money(b)+'<br><span class="red">Lose '+s+' straight: '+pct(r.ruinP)+' for −'+money(r.totalRisk)+' (last bet '+money(r.maxBet)+')</span><br>EV per cycle: <b class="red">'+money(r.evPerCycle)+'</b></div>';}
+function sess(){var bud=parseFloat($('budget').value)||0,e=parseFloat($('edge').value)/100;
+ $('sess').innerHTML='<div class="mut">At '+pct(e)+' edge, expected loss reaches your '+money(bud)+' budget after about '+money(M.handleForLoss(e,bud)||0)+' total wagered. Smaller bets = more time, same edge.</div>';}
+['winp','pay','bet'].forEach(function(id){$(id).addEventListener('input',bet)});
+['wheel','cover','spins'].forEach(function(id){$(id).addEventListener('input',rou)});
+['mp','mbase','msteps'].forEach(function(id){$(id).addEventListener('input',mart)});
+['budget','edge'].forEach(function(id){$(id).addEventListener('input',sess)});
+bet();rou();mart();sess();
+</script></body></html>
