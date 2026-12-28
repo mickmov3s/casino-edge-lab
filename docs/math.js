@@ -43,9 +43,26 @@ function spinsToDetect(r){
 // Kelly only when edge positive (player advantage). Casino games: 0.
 function kelly(winP,payout){var be=breakEvenP(payout);if(be===null||winP<=be)return 0;
  var b=payout,q=1-winP;return clamp((b*winP-q)/b,0,1);}
+// Runs test for independence of a red/black (0/1) sequence. |z|>1.96 = unusual at 5%.
+function runsTest(seq){
+ var n1=seq.filter(function(x){return x===1;}).length,n0=seq.length-n1;
+ if(!n0||!n1)return null;
+ var runs=1;for(var i=1;i<seq.length;i++)if(seq[i]!==seq[i-1])runs++;
+ var n=seq.length,mu=2*n0*n1/n+1;
+ var sd=Math.sqrt(2*n0*n1*(2*n0*n1-n)/(n*n*(n-1)));
+ return{runs:runs,expected:mu,z:sd?(runs-mu)/sd:0,n:n,ones:n1,zeros:n0};
+}
+function streaks(seq){
+ var best={len:0,val:null},cur=1;
+ for(var i=1;i<=seq.length;i++){
+  if(i<seq.length&&seq[i]===seq[i-1])cur++;
+  else{if(cur>best.len)best={len:cur,val:seq[i-1]};cur=1;}
+ }
+ return best;
+}
 var api={evPerDollar:evPerDollar,breakEvenP:breakEvenP,rouletteBet:rouletteBet,GAMES:GAMES,
  rankGames:rankGames,expectedLoss:expectedLoss,handleForLoss:handleForLoss,
- martingale:martingale,chiSquare:chiSquare,spinsToDetect:spinsToDetect,kelly:kelly,clamp:clamp};
+ martingale:martingale,chiSquare:chiSquare,runsTest:runsTest,streaks:streaks,spinsToDetect:spinsToDetect,kelly:kelly,clamp:clamp};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.CasinoMath=api;
 })(typeof window!=='undefined'?window:globalThis);

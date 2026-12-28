@@ -32,6 +32,11 @@ label{font-size:13px;color:var(--mut)}.red{color:var(--red)}.grn{color:var(--grn
 <label>Spin results</label><input id="spins" placeholder="0 14 7 7 32 …">
 <div id="bias"></div></div>
 
+<div class="card"><h2>Pattern journal — notice patterns, prove they're noise</h2>
+<div class="mut">Paste results as R/B (roulette colors) or 1/0. Daily scan logs patterns here: streaks, runs test, hot pockets. Expectation: patterns appear constantly in pure randomness — the journal's job is showing they don't predict the next result. Past spins never change next-spin odds on RNG.</div>
+<label>Results (e.g. R R B R B B B R)</label><input id="pattern" placeholder="R B R R B …">
+<div id="patout"></div></div>
+
 <div class="card"><h2>Martingale / doubling simulator</h2>
 <label>Win % per bet</label><input id="mp" inputmode="decimal" value="48.65">
 <label>Base bet $</label><input id="mbase" inputmode="decimal" value="5">
@@ -80,5 +85,13 @@ function sess(){var bud=parseFloat($('budget').value)||0,e=parseFloat($('edge').
 ['wheel','cover','spins'].forEach(function(id){$(id).addEventListener('input',rou)});
 ['mp','mbase','msteps'].forEach(function(id){$(id).addEventListener('input',mart)});
 ['budget','edge'].forEach(function(id){$(id).addEventListener('input',sess)});
-bet();rou();mart();sess();
+function pat(){var raw=$('pattern').value.toUpperCase();
+ var seq=raw.split(/[^RB10]+/).filter(Boolean).map(function(t){return (t==='R'||t==='1')?1:0});
+ if(seq.length<5){$('patout').innerHTML=seq.length?'<div class="mut">Need 5+ results.</div>':'';return;}
+ var r=M.runsTest(seq),st=M.streaks(seq);
+ $('patout').innerHTML='<div>'+seq.length+' results · '+(r?r.ones+' red / '+r.zeros+' black':'')+' · longest streak '+st.len+' '+(st.val?'red':'black')+
+ '<br>Runs: '+(r?r.runs+' (expected '+r.expected.toFixed(1)+', z='+r.z.toFixed(2)+')':'—')+
+ '<br><span class="mut">'+(r&&Math.abs(r.z)>1.96?'Unusual clustering at 5% level — still not predictive on RNG; 1 in 20 random journals look like this.':'Consistent with pure randomness. No pattern to bet.')+' Next spin odds unchanged either way.</span></div>';}
+$('pattern').addEventListener('input',pat);
+bet();rou();mart();sess();pat();
 </script></body></html>
