@@ -16,4 +16,6 @@ ok('martingale risk',m.totalRisk===315&&m.maxBet===160);
 let chi=M.chiSquare(new Array(37).fill(10));
 ok('chi uniform zero',near(chi.chi,0)&&chi.n===370);
 ok('spins detect thousands',M.spinsToDetect(0.04)>1000);
+ok('runs alternating',M.runsTest([1,0,1,0,1,0]).runs===6);
+ok('streak longest',M.streaks([1,1,1,0,0]).len===3);
 console.log(pass+' passed, '+fail+' failed');process.exit(fail?1:0);
